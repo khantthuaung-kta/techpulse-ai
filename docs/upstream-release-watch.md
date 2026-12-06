@@ -7,7 +7,7 @@ Sources are the upstream projects linked below. No daily filler commits are made
 | --- | --- | --- | --- |
 | `expo/expo` | `patch-project@58.0.23` | 2026-12-02 | [View release](https://github.com/expo/expo/releases/tag/patch-project%4058.0.23) |
 | `facebook/react` | `v19.3.1` | 2026-10-14 | [View release](https://github.com/react/react/releases/tag/v19.3.1) |
-| `fastapi/fastapi` | `0.165.1` | 2026-12-03 | [View release](https://github.com/fastapi/fastapi/releases/tag/0.165.1) |
+| `fastapi/fastapi` | `0.165.2` | 2026-12-05 | [View release](https://github.com/fastapi/fastapi/releases/tag/0.165.2) |
 | `microsoft/vscode` | `1.149.0` | 2026-12-02 | [View release](https://github.com/microsoft/vscode/releases/tag/1.149.0) |
 | `odoo/owl` | `v3.0.0-alpha.40` | 2026-06-26 | [View release](https://github.com/odoo/owl/releases/tag/v3.0.0-alpha.40) |
 

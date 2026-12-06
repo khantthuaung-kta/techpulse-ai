@@ -12,10 +12,10 @@
     "url": "https://github.com/react/react/releases/tag/v19.3.1"
   },
   "fastapi/fastapi": {
-    "tag": "0.165.1",
-    "title": "0.165.1",
-    "published_at": "2026-12-03T13:10:50Z",
-    "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.1"
+    "tag": "0.165.2",
+    "title": "0.165.2",
+    "published_at": "2026-12-05T12:53:02Z",
+    "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2"
   },
   "microsoft/vscode": {
     "tag": "1.149.0",
