@@ -18,7 +18,7 @@ python -m pytest -q
 python -m techpulse --dry-run
 ```
 
-The tests use local fixtures and mocked HTTP responses. The dry run fetches live news, prints the digest with original URLs, and requires internet access.
+The tests use local fixtures and mocked HTTP responses. `--dry-run` fetches live news and prints the digest with original URLs; it does not send to Telegram. If you have configured an AI provider, a live preview can still use its quota. Run `AI_PROVIDER=off python -m techpulse --dry-run` to fetch live news without AI, or `python -m scripts.demo` for a fully offline preview.
 
 To test Telegram delivery, create a bot with [BotFather](https://t.me/BotFather), start a chat with it or give it posting permission in your target group or channel, and copy the sample environment file.
 
