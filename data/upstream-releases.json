@@ -1,9 +1,9 @@
 {
   "expo/expo": {
-    "tag": "patch-project@58.0.23",
-    "title": "patch-project@58.0.23",
-    "published_at": "2026-12-02T15:44:56Z",
-    "url": "https://github.com/expo/expo/releases/tag/patch-project%4058.0.23"
+    "tag": "expo@58.1.2",
+    "title": "expo@58.1.2",
+    "published_at": "2026-12-08T23:55:23Z",
+    "url": "https://github.com/expo/expo/releases/tag/expo%4058.1.2"
   },
   "facebook/react": {
     "tag": "v19.3.1",
@@ -12,16 +12,16 @@
     "url": "https://github.com/react/react/releases/tag/v19.3.1"
   },
   "fastapi/fastapi": {
-    "tag": "0.165.2",
-    "title": "0.165.2",
-    "published_at": "2026-12-05T12:53:02Z",
-    "url": "https://github.com/fastapi/fastapi/releases/tag/0.165.2"
+    "tag": "0.166.0",
+    "title": "0.166.0",
+    "published_at": "2026-12-09T00:19:57Z",
+    "url": "https://github.com/fastapi/fastapi/releases/tag/0.166.0"
   },
   "microsoft/vscode": {
-    "tag": "1.149.0",
-    "title": "1.149.0",
-    "published_at": "2026-12-02T14:32:49Z",
-    "url": "https://github.com/microsoft/vscode/releases/tag/1.149.0"
+    "tag": "1.150.0",
+    "title": "1.150.0",
+    "published_at": "2026-12-09T10:54:01Z",
+    "url": "https://github.com/microsoft/vscode/releases/tag/1.150.0"
   },
   "odoo/owl": {
     "tag": "v3.0.0-alpha.40",
