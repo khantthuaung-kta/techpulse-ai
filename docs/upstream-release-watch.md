@@ -5,7 +5,7 @@ Sources are the upstream projects linked below. No daily filler commits are made
 
 | Project | Latest stable tag | Published (UTC) | Release |
 | --- | --- | --- | --- |
-| `expo/expo` | `expo@58.1.2` | 2026-12-08 | [View release](https://github.com/expo/expo/releases/tag/expo%4058.1.2) |
+| `expo/expo` | `uri-scheme@2.4.0` | 2026-12-09 | [View release](https://github.com/expo/expo/releases/tag/uri-scheme%402.4.0) |
 | `facebook/react` | `v19.3.1` | 2026-10-14 | [View release](https://github.com/react/react/releases/tag/v19.3.1) |
 | `fastapi/fastapi` | `0.166.0` | 2026-12-09 | [View release](https://github.com/fastapi/fastapi/releases/tag/0.166.0) |
 | `microsoft/vscode` | `1.150.0` | 2026-12-09 | [View release](https://github.com/microsoft/vscode/releases/tag/1.150.0) |

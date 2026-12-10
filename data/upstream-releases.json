@@ -1,9 +1,9 @@
 {
   "expo/expo": {
-    "tag": "expo@58.1.2",
-    "title": "expo@58.1.2",
-    "published_at": "2026-12-08T23:55:23Z",
-    "url": "https://github.com/expo/expo/releases/tag/expo%4058.1.2"
+    "tag": "uri-scheme@2.4.0",
+    "title": "uri-scheme@2.4.0",
+    "published_at": "2026-12-09T22:32:35Z",
+    "url": "https://github.com/expo/expo/releases/tag/uri-scheme%402.4.0"
   },
   "facebook/react": {
     "tag": "v19.3.1",
