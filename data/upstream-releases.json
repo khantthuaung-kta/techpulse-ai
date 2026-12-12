@@ -1,9 +1,9 @@
 {
   "expo/expo": {
-    "tag": "uri-scheme@2.4.0",
-    "title": "uri-scheme@2.4.0",
-    "published_at": "2026-12-09T22:32:35Z",
-    "url": "https://github.com/expo/expo/releases/tag/uri-scheme%402.4.0"
+    "tag": "jest-expo@59.0.1",
+    "title": "jest-expo@59.0.1",
+    "published_at": "2026-12-12T04:31:13Z",
+    "url": "https://github.com/expo/expo/releases/tag/jest-expo%4059.0.1"
   },
   "facebook/react": {
     "tag": "v19.3.1",
@@ -12,10 +12,10 @@
     "url": "https://github.com/react/react/releases/tag/v19.3.1"
   },
   "fastapi/fastapi": {
-    "tag": "0.167.0",
-    "title": "0.167.0",
-    "published_at": "2026-12-10T18:06:57Z",
-    "url": "https://github.com/fastapi/fastapi/releases/tag/0.167.0"
+    "tag": "0.168.0",
+    "title": "0.168.0",
+    "published_at": "2026-12-11T22:44:55Z",
+    "url": "https://github.com/fastapi/fastapi/releases/tag/0.168.0"
   },
   "microsoft/vscode": {
     "tag": "1.150.0",
