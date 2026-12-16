@@ -1,9 +1,9 @@
 {
   "expo/expo": {
-    "tag": "jest-expo@59.0.1",
-    "title": "jest-expo@59.0.1",
-    "published_at": "2026-12-12T04:31:13Z",
-    "url": "https://github.com/expo/expo/releases/tag/jest-expo%4059.0.1"
+    "tag": "patch-project@59.0.1",
+    "title": "patch-project@59.0.1",
+    "published_at": "2026-12-16T04:20:55Z",
+    "url": "https://github.com/expo/expo/releases/tag/patch-project%4059.0.1"
   },
   "facebook/react": {
     "tag": "v19.3.1",
