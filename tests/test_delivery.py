@@ -11,8 +11,15 @@ from techpulse.articles import Article, Category
 from techpulse.delivery import already_claimed, deliver, delivery_date
 from techpulse.digest import render_digest
 from techpulse.ledger import (
-    STATE_BRANCH, ClaimConflict, DeliveryRecord, GitHubLedger, LedgerError, SQLiteLedger,
-    article_fingerprints, destination_key, sent_history,
+    STATE_BRANCH,
+    ClaimConflict,
+    DeliveryRecord,
+    GitHubLedger,
+    LedgerError,
+    SQLiteLedger,
+    article_fingerprints,
+    destination_key,
+    sent_history,
 )
 from techpulse.telegram import TelegramError, send_digest
 

@@ -1,8 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "techpulse-ai"
+version = "0.1.0"
+description = "Daily Telegram technology digest with Burmese summaries and a fail-closed delivery ledger."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "feedparser>=6.0.14,<7",
+    "python-dotenv>=1,<2",
+    "requests>=2.34.2,<3",
+]
+
+[project.scripts]
+techpulse = "techpulse.__main__:main"
+
+[tool.setuptools]
+packages = ["techpulse", "src", "scripts"]
+
 [tool.ruff]
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+select = ["E4", "E7", "E9", "F", "W", "I", "UP", "B"]
 
 [tool.mypy]
 python_version = "3.12"

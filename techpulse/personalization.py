@@ -9,8 +9,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from .articles import (
-    PUBLISHER_TEXT_BONUS, PROTECTED_LEAD_STORIES, Article, Category, JapanTopic,
-    japan_topic, publisher_text, title_key, url_key,
+    PROTECTED_LEAD_STORIES,
+    PUBLISHER_TEXT_BONUS,
+    Article,
+    Category,
+    JapanTopic,
+    japan_topic,
+    publisher_text,
+    title_key,
+    url_key,
 )
 
 INTERESTS = {

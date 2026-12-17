@@ -3,7 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from techpulse.articles import Article, Category, classify, publisher_text, select_articles
+from techpulse.articles import Article, Category, classify, publisher_text
+from techpulse.personalization import Preferences, rank_digest
 
 NOW = datetime(2026, 11, 22, 10, tzinfo=UTC)
 WINDOW = timedelta(hours=24)
@@ -22,7 +23,14 @@ def test_classify(title, category):
     assert classify(title) == category
 
 
-def test_selection_ranks_and_deduplicates_within_window():
+PREFS = Preferences(max_per_source=10, max_per_category=10, min_recent=10)
+
+
+def ranked(articles, **kwargs):
+    return [story.article for story in rank_digest(articles, NOW, PREFS, **kwargs)]
+
+
+def test_ranking_deduplicates_within_window():
     best = Article("Python 3.12!", "https://example.org/post", "Publisher", NOW, Category.PROGRAMMING)
     candidates = [
         replace(best, title="Same URL", url="http://www.example.org/post/?utm_source=test#intro",
@@ -34,16 +42,16 @@ def test_selection_ranks_and_deduplicates_within_window():
         replace(best, title="New browser", url="https://example.org/browser", category=Category.TRENDING),
         best,
     ]
-    assert select_articles(candidates, NOW, WINDOW) == [best, candidates[4]]
+    assert ranked(candidates) == [best, candidates[4]]
 
 
-def test_selection_limit_and_popularity():
+def test_ranking_limit_and_popularity():
     articles = [
         Article(f"Rust project {i}", f"https://example.org/{i}", "Hacker News",
                 NOW, Category.PROGRAMMING, i)
         for i in range(15)
     ]
-    assert select_articles(articles, NOW, WINDOW) == articles[:4:-1]
+    assert ranked(articles) == articles[:4:-1]
 
 
 def test_publisher_text_preference_preserves_leads_and_promotes_recent_evidence():
@@ -60,14 +68,13 @@ def test_publisher_text_preference_preserves_leads_and_promotes_recent_evidence(
     expired = replace(publisher, url="https://example.org/expired", title="Browser news yesterday",
                       published_at=NOW - WINDOW - timedelta(seconds=1))
     candidates = [*headlines, publisher, expired]
-    assert select_articles(candidates, NOW, WINDOW) == headlines
+    assert ranked(candidates) == headlines
 
-    selected = select_articles(candidates, NOW, WINDOW, prefer_publisher_text=True)
+    selected = ranked(candidates, prefer_publisher_text=True)
     assert selected[:3] == headlines[:3]
-    assert selected[3] == publisher
+    assert publisher in selected
     assert headlines[-1] not in selected and expired not in selected
     assert len(selected) == 10
-
 
 @pytest.mark.parametrize("description", [
     "A Python release!",

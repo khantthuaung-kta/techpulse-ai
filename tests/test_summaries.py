@@ -1,17 +1,17 @@
+import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from html import unescape
-import json
-import re
 from unittest.mock import Mock
 
 import pytest
 import requests
 
 from techpulse import __main__ as cli
+from techpulse.ai_config import configured_summaries
 from techpulse.articles import Article, Category
 from techpulse.digest import TELEGRAM_LIMIT, render_digest, telegram_length
-from techpulse.ai_config import configured_summaries
 from techpulse.gemini import MODEL, GeminiProvider
 from techpulse.sources import plain_description
 from techpulse.summaries import SummaryError, summarize_articles, validate_summary
@@ -133,6 +133,28 @@ def test_location_rejection_uses_safe_diagnostic(article, ai_env, monkeypatch, c
     assert configured_summaries([article, replace(article, url="https://example.com/2")]) == {}
     post.assert_called_once()
     assert "free-tier API access unavailable from this location" in caplog.text
+    assert "dummy-key" not in caplog.text
+
+
+def test_gemini_content_400_skips_only_that_item(article, ai_env, monkeypatch):
+    bad = Mock(status_code=400)
+    bad.json.return_value = {"error": {"message": "Invalid content for this request.",
+                                       "status": "INVALID_ARGUMENT"}}
+    post = Mock(side_effect=[bad, gemini_response()])
+    monkeypatch.setattr(requests, "post", post)
+    other = replace(article, url="https://example.com/2")
+    assert set(configured_summaries([article, other])) == {other.url}
+    assert post.call_count == 2
+
+
+def test_gemini_invalid_key_400_stops_provider(article, ai_env, monkeypatch, caplog):
+    bad = Mock(status_code=400)
+    bad.json.return_value = {"error": {"message": "API key not valid. dummy-key",
+                                       "status": "INVALID_ARGUMENT"}}
+    post = Mock(return_value=bad)
+    monkeypatch.setattr(requests, "post", post)
+    assert configured_summaries([article, replace(article, url="https://example.com/2")]) == {}
+    post.assert_called_once()
     assert "dummy-key" not in caplog.text
 
 

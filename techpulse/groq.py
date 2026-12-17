@@ -7,7 +7,13 @@ import time
 import requests
 
 from .summaries import (
-    PROMPT, SCHEMA, SCHEMA_PROPERTIES, TEXT_LIMITS, ProviderUnavailable, SummaryError, validate_summary,
+    PROMPT,
+    SCHEMA,
+    SCHEMA_PROPERTIES,
+    TEXT_LIMITS,
+    ProviderUnavailable,
+    SummaryError,
+    validate_summary,
 )
 
 MODEL = "openai/gpt-oss-20b"

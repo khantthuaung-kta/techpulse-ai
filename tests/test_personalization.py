@@ -4,9 +4,20 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from techpulse.articles import Article, Category, JapanTopic, japan_topic, publisher_text
+from techpulse.articles import (
+    Article,
+    Category,
+    JapanTopic,
+    japan_topic,
+    publisher_text,
+)
 from techpulse.digest import render_digest
-from techpulse.personalization import Preferences, explain_ranking, load_preferences, rank_digest
+from techpulse.personalization import (
+    Preferences,
+    explain_ranking,
+    load_preferences,
+    rank_digest,
+)
 
 NOW = datetime(2026, 11, 22, 12, tzinfo=UTC)
 

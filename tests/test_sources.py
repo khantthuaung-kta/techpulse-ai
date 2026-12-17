@@ -1,11 +1,22 @@
+import io
 import json
+import time
 from datetime import UTC, datetime
 
 import pytest
 import requests
 
+from techpulse import sources
 from techpulse.articles import Category
-from techpulse.sources import HN, Feed, collect, fetch_feed, load_feeds
+from techpulse.sources import (
+    HN,
+    Feed,
+    SourceError,
+    collect,
+    fetch_feed,
+    get,
+    load_feeds,
+)
 
 RSS = b"""<rss version="2.0"><channel><title>Publisher</title>
 <item><title>Release notes</title><link>/article</link>
@@ -17,11 +28,12 @@ RSS = b"""<rss version="2.0"><channel><title>Publisher</title>
 FEED = Feed("Publisher", "https://example.org/feed.xml", Category.JAPAN)
 
 
-def response(url, *, content=b"", status=200):
+def response(url, *, content=b"", status=200, headers=None):
     result = requests.Response()
     result.url = url
     result.status_code = status
-    result._content = content
+    result.raw = io.BytesIO(content)
+    result.headers.update(headers or {})
     return result
 
 
@@ -38,8 +50,9 @@ def test_collect_rss_hn_and_partial_failure(monkeypatch, caplog):
     }
     calls = []
 
-    def get(url, *, timeout, headers):
-        assert timeout == (5, 10)
+    def get(url, *, timeout, headers, stream):
+        assert stream
+        assert timeout[0] <= 5 and timeout[1] <= 10
         assert "User-Agent" in headers
         calls.append(url)
         if url.endswith("/3.json"):
@@ -150,3 +163,29 @@ def test_official_policy_flag_requires_government_feed_and_item(tmp_path, monkey
     item, = fetch_feed(feed)
     assert item.category == Category.PROGRAMMING and item.japan_context
     assert not item.official_policy
+
+
+def test_oversized_response_rejected_by_declared_and_streamed_size(monkeypatch):
+    monkeypatch.setattr(sources, "MAX_RESPONSE_BYTES", 10)
+    monkeypatch.setattr(requests, "get", lambda url, **kw: response(
+        url, content=b"x" * 5, headers={"Content-Length": "11"}))
+    with pytest.raises(SourceError, match="too large"):
+        get("https://example.org/feed")
+    monkeypatch.setattr(requests, "get", lambda url, **kw: response(url, content=b"x" * 11))
+    with pytest.raises(SourceError, match="too large"):
+        get("https://example.org/feed")
+
+
+def test_collect_deadline_preserves_partial_results(monkeypatch):
+    monkeypatch.setattr(sources, "fetch_hn_list", lambda kind, deadline=None: [])
+    monkeypatch.setattr(sources, "fetch_feed",
+                        lambda feed, deadline=None: time.sleep(0.5) or [])
+    articles, usable = collect([FEED], timeout_seconds=0.05)
+    assert articles == [] and usable  # empty HN lists count as usable; slow feed skipped
+
+
+def test_long_titles_are_capped(monkeypatch):
+    payload = RSS.replace(b"Release notes", b"Python " + b"x" * 5000)
+    monkeypatch.setattr(requests, "get", lambda url, **kw: response(url, content=payload))
+    item, = fetch_feed(FEED)
+    assert len(item.title) == sources.TITLE_LIMIT

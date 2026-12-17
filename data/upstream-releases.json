@@ -1,15 +1,9 @@
 {
   "expo/expo": {
-    "tag": "patch-project@59.0.2",
-    "title": "patch-project@59.0.2",
-    "published_at": "2026-12-16T22:22:04Z",
-    "url": "https://github.com/expo/expo/releases/tag/patch-project%4059.0.2"
-  },
-  "facebook/react": {
-    "tag": "v19.3.1",
-    "title": "19.3.1 (October 14th, 2026)",
-    "published_at": "2026-10-14T17:06:15Z",
-    "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    "tag": "expo@59.0.2",
+    "title": "expo@59.0.2",
+    "published_at": "2026-12-16T04:21:01Z",
+    "url": "https://github.com/expo/expo/releases/tag/expo%4059.0.2"
   },
   "fastapi/fastapi": {
     "tag": "0.168.1",
@@ -24,9 +18,15 @@
     "url": "https://github.com/microsoft/vscode/releases/tag/1.151.0"
   },
   "odoo/owl": {
-    "tag": "v3.0.0-alpha.40",
-    "title": "v3.0.0-alpha.40",
-    "published_at": "2026-06-26T12:29:27Z",
-    "url": "https://github.com/odoo/owl/releases/tag/v3.0.0-alpha.40"
+    "tag": "v2.8.2",
+    "title": "v2.8.2",
+    "published_at": "2026-01-30T07:50:00Z",
+    "url": "https://github.com/odoo/owl/releases/tag/v2.8.2"
+  },
+  "react/react": {
+    "tag": "v19.3.1",
+    "title": "19.3.1 (October 14th, 2026)",
+    "published_at": "2026-10-14T17:06:15Z",
+    "url": "https://github.com/react/react/releases/tag/v19.3.1"
   }
 }

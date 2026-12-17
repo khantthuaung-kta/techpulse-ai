@@ -45,21 +45,44 @@ class GeminiProvider:
                 status = response.status_code
                 if status == 200:
                     return read_candidate(response)
-                if status == 400 and location_unsupported(response):
-                    raise ProviderUnavailable("Gemini HTTP 400: free-tier API access unavailable from this location")
+                if status == 400:
+                    if location_unsupported(response):
+                        raise ProviderUnavailable(
+                            "Gemini HTTP 400: free-tier API access unavailable from this location"
+                        )
+                    if provider_wide_bad_request(response):
+                        raise ProviderUnavailable("Gemini HTTP 400: provider rejected the request configuration")
+                    # Content-specific rejection: skip this item, keep summarizing later ones.
+                    raise SummaryError("Gemini rejected this item (HTTP 400)")
                 if status not in {500, 502, 503, 504} or attempt:
                     raise ProviderUnavailable(f"Gemini HTTP {status}")
             time.sleep(1)
         raise ProviderUnavailable("Gemini retry limit reached")
 
 
-def location_unsupported(response: requests.Response) -> bool:
+def _error_fields(response: requests.Response) -> tuple[str, str]:
     try:
         error = response.json()["error"]
-        message = error["message"]
-    except (ValueError, KeyError, TypeError):
-        return False
-    return isinstance(message, str) and "location is not supported" in message.casefold()
+        message, status = error.get("message", ""), error.get("status", "")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return "", ""
+    return (message if isinstance(message, str) else "",
+            status if isinstance(status, str) else "")
+
+
+def location_unsupported(response: requests.Response) -> bool:
+    message, _ = _error_fields(response)
+    return "location is not supported" in message.casefold()
+
+
+def provider_wide_bad_request(response: requests.Response) -> bool:
+    """True for HTTP 400s that will recur for every item (bad key/config)."""
+    message, status = _error_fields(response)
+    text = f"{status} {message}".casefold()
+    return any(marker in text for marker in (
+        "api_key_invalid", "api key not valid", "permission_denied",
+        "unauthenticated", "invalid api key",
+    ))
 
 
 def read_candidate(response: requests.Response) -> object:

@@ -4,8 +4,8 @@ import logging
 import re
 import time
 import tomllib
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from html import unescape
@@ -22,6 +22,9 @@ LOG = logging.getLogger(__name__)
 HN = "https://hacker-news.firebaseio.com/v0"
 TIMEOUT = (5, 10)
 USER_AGENT = "TechPulseAI/0.1 (technology digest reader)"
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+TITLE_LIMIT = 500
+COLLECTION_TIMEOUT_SECONDS = 120.0
 REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
@@ -116,23 +119,68 @@ def load_feeds(path: Path) -> list[Feed | ReleaseSource]:
     return sources
 
 
-def get(url: str) -> requests.Response:
+def _remaining(deadline: float | None) -> float | None:
+    if deadline is None:
+        return None
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise SourceError("collection deadline exceeded")
+    return remaining
+
+
+def _read_capped(response: requests.Response) -> requests.Response:
+    declared = response.headers.get("Content-Length")
+    if declared is not None:
+        try:
+            if int(declared) > MAX_RESPONSE_BYTES:
+                response.close()
+                raise SourceError("source response too large")
+        except ValueError:
+            pass
+    chunks: list[bytes] = []
+    total = 0
     try:
-        response = requests.get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    except (requests.Timeout, requests.ConnectionError):
-        pass
-    else:
-        if response.status_code not in {502, 503, 504}:
-            response.raise_for_status()
-            return response
-    time.sleep(1)
-    response = requests.get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
+        for chunk in response.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > MAX_RESPONSE_BYTES:
+                raise SourceError("source response too large")
+            chunks.append(chunk)
+    finally:
+        response.close()
+    response._content = b"".join(chunks)
+    response._content_consumed = True  # type: ignore[attr-defined]
     return response
 
 
-def fetch_feed(feed: Feed) -> list[Article]:
-    response = get(feed.url)
+def get(url: str, deadline: float | None = None) -> requests.Response:
+    """GET with one transient retry, streaming under a byte cap and deadline."""
+    for attempt in range(2):
+        remaining = _remaining(deadline)
+        timeout = TIMEOUT if remaining is None else (min(TIMEOUT[0], remaining), min(TIMEOUT[1], remaining))
+        try:
+            response = requests.get(
+                url, timeout=timeout, headers={"User-Agent": USER_AGENT}, stream=True
+            )
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt:
+                raise
+        else:
+            if response.status_code not in {502, 503, 504} or attempt:
+                try:
+                    response.raise_for_status()
+                except requests.HTTPError:
+                    response.close()
+                    raise
+                return _read_capped(response)
+            response.close()
+        remaining = _remaining(deadline)
+        time.sleep(1 if remaining is None else min(1.0, remaining))
+    raise SourceError("source request failed")  # pragma: no cover - loop always returns/raises
+
+def fetch_feed(feed: Feed, deadline: float | None = None) -> list[Article]:
+    response = get(feed.url, deadline)
     parsed = feedparser.parse(response.content, response_headers={
         "content-location": response.url,
         "content-type": response.headers.get("Content-Type", "application/xml"),
@@ -144,7 +192,7 @@ def fetch_feed(feed: Feed) -> list[Article]:
 
     articles = []
     for entry in parsed.entries:
-        title = " ".join(unescape(entry.get("title", "")).split())
+        title = " ".join(unescape(str(entry.get("title", ""))[:TITLE_LIMIT * 4]).split())[:TITLE_LIMIT]
         url = urljoin(response.url, entry.get("link", ""))
         # Atom permits entries with only an updated timestamp.
         date = entry.get("published_parsed") or (
@@ -179,8 +227,8 @@ def is_japan_government_url(url: str) -> bool:
     return urlsplit(url).scheme == "https" and (urlsplit(url).hostname or "").endswith(".go.jp")
 
 
-def fetch_releases(source: ReleaseSource) -> list[Article]:
-    payload = get(f"https://api.github.com/repos/{source.repository}/releases?per_page=5").json()
+def fetch_releases(source: ReleaseSource, deadline: float | None = None) -> list[Article]:
+    payload = get(f"https://api.github.com/repos/{source.repository}/releases?per_page=5", deadline).json()
     if not isinstance(payload, list):
         raise SourceError("invalid GitHub release list")
     articles = []
@@ -201,7 +249,7 @@ def fetch_releases(source: ReleaseSource) -> list[Article]:
         except (KeyError, ValueError, TypeError):
             continue
         name, body = release.get("name"), release.get("body")
-        release_name = " ".join(unescape(name if isinstance(name, str) and name.strip() else tag).split())
+        release_name = " ".join(unescape((name if isinstance(name, str) and name.strip() else tag)[:TITLE_LIMIT * 4]).split())[:TITLE_LIMIT]
         if tag not in release_name:
             release_name = f"{release_name} ({tag})"
         articles.append(Article(
@@ -212,15 +260,15 @@ def fetch_releases(source: ReleaseSource) -> list[Article]:
     return articles
 
 
-def fetch_hn_list(kind: str) -> list[int]:
-    ids = get(f"{HN}/{kind}.json").json()
+def fetch_hn_list(kind: str, deadline: float | None = None) -> list[int]:
+    ids = get(f"{HN}/{kind}.json", deadline).json()
     if not isinstance(ids, list) or any(type(item) is not int or item <= 0 for item in ids):
         raise SourceError("invalid Hacker News story list")
     return ids[:40]
 
 
-def fetch_hn_item(item_id: int) -> Article | None:
-    item = get(f"{HN}/item/{item_id}.json").json()
+def fetch_hn_item(item_id: int, deadline: float | None = None) -> Article | None:
+    item = get(f"{HN}/item/{item_id}.json", deadline).json()
     if item is None:
         return None
     if not isinstance(item, dict):
@@ -230,7 +278,7 @@ def fetch_hn_item(item_id: int) -> Article | None:
     url, raw_title, timestamp = item.get("url"), item.get("title"), item.get("time")
     if not valid_url(url) or not isinstance(raw_title, str) or type(timestamp) is not int:
         return None
-    title = " ".join(unescape(raw_title).split())
+    title = " ".join(unescape(raw_title[:TITLE_LIMIT * 4]).split())[:TITLE_LIMIT]
     if re.search(r"\[(?:video|audio|podcast)\]$", title, re.IGNORECASE):
         return None
     category = classify(title)
@@ -245,26 +293,44 @@ def fetch_hn_item(item_id: int) -> Article | None:
                    max(score, 0) if type(score) is int else 0)
 
 
-def collect(feeds: list[Feed | ReleaseSource]) -> tuple[list[Article], bool]:
-    """Return articles and whether any source returned usable data."""
+def collect(
+    feeds: list[Feed | ReleaseSource], timeout_seconds: float = COLLECTION_TIMEOUT_SECONDS
+) -> tuple[list[Article], bool]:
+    """Return articles and whether any source returned usable data.
+
+    Collection is bounded by an overall deadline; sources that miss it are
+    skipped so partial results still produce a digest.
+    """
+    deadline = time.monotonic() + timeout_seconds
     articles: list[Article] = []
     usable = False
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    pool = ThreadPoolExecutor(max_workers=12)
+    try:
         feed_jobs = [
-            (feed.name, pool.submit(fetch_feed, feed) if isinstance(feed, Feed)
-             else pool.submit(fetch_releases, feed))
+            (feed.name, pool.submit(fetch_feed, feed, deadline) if isinstance(feed, Feed)
+             else pool.submit(fetch_releases, feed, deadline))
             for feed in feeds
         ]
-        list_jobs = [(kind, pool.submit(fetch_hn_list, kind)) for kind in ("topstories", "newstories")]
-        ids = set()
+        list_jobs = [(kind, pool.submit(fetch_hn_list, kind, deadline))
+                     for kind in ("topstories", "newstories")]
+        ids: set[int] = set()
         for name, list_job in list_jobs:
-            story_ids = read_source(name, list_job.result)
+            try:
+                story_ids = _await(list_job, deadline)
+            except (requests.RequestException, ValueError, SourceError) as error:
+                log_source_error(name, error)
+                story_ids = None
             if story_ids is not None:
                 ids.update(story_ids)
                 usable |= not story_ids
-        item_jobs = [(item_id, pool.submit(fetch_hn_item, item_id)) for item_id in sorted(ids)]
+        item_jobs = [(item_id, pool.submit(fetch_hn_item, item_id, deadline))
+                     for item_id in sorted(ids)]
         for name, feed_job in feed_jobs:
-            entries = read_source(name, feed_job.result)
+            try:
+                entries = _await(feed_job, deadline)
+            except (requests.RequestException, ValueError, SourceError) as error:
+                log_source_error(name, error)
+                entries = None
             if entries is not None:
                 usable = True
                 LOG.info("Source %s returned %d dated articles.", name, len(entries))
@@ -272,7 +338,7 @@ def collect(feeds: list[Feed | ReleaseSource]) -> tuple[list[Article], bool]:
         hn_count = 0
         for item_id, item_job in item_jobs:
             try:
-                article = item_job.result()
+                article = _await(item_job, deadline)
             except (requests.RequestException, ValueError, SourceError) as error:
                 log_source_error(f"Hacker News item {item_id}", error)
                 continue
@@ -281,8 +347,21 @@ def collect(feeds: list[Feed | ReleaseSource]) -> tuple[list[Article], bool]:
                 articles.append(article)
                 hn_count += 1
         LOG.info("Hacker News returned %d dated technology stories from %d candidate IDs.", hn_count, len(ids))
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return articles, usable
 
+
+def _await[T](job: Future[T], deadline: float) -> T:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        job.cancel()
+        raise SourceError("collection deadline exceeded")
+    try:
+        return job.result(timeout=remaining)
+    except FutureTimeoutError:
+        job.cancel()
+        raise SourceError("collection deadline exceeded") from None
 
 def log_source_error(name: str, error: Exception) -> None:
     if isinstance(error, requests.HTTPError) and error.response is not None:
@@ -294,9 +373,3 @@ def log_source_error(name: str, error: Exception) -> None:
     LOG.warning("%s skipped (%s).", name, reason)
 
 
-def read_source[T](name: str, read: Callable[[], T]) -> T | None:
-    try:
-        return read()
-    except (requests.RequestException, ValueError, SourceError) as error:
-        log_source_error(name, error)
-        return None

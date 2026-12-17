@@ -1,8 +1,9 @@
-from datetime import UTC, datetime
-from html import unescape
+import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
+from html import unescape
 from unittest.mock import MagicMock, Mock
 
 import pytest
@@ -209,6 +210,22 @@ def test_dot_preview_is_private_and_never_posts(configured, monkeypatch, caplog,
     assert "validated" in caplog.text
     assert preview.call_args.kwargs == {"preview": True}
     post.assert_not_called()
+
+
+def test_dot_preview_loads_dotenv(configured, monkeypatch, tmp_path):
+    monkeypatch.delenv("TECHPULSE_DIGEST_READ_TOKEN", raising=False)
+    with (tmp_path / ".env").open("a") as env:
+        env.write("TECHPULSE_DIGEST_READ_TOKEN=unit-test-placeholder\n")
+    seen = {}
+
+    def preview(day, preview=False):
+        seen["token"] = os.environ.get("TECHPULSE_DIGEST_READ_TOKEN")
+        return "PRIVATE DRAFT"
+
+    monkeypatch.setattr(cli, "read_dot_digest", preview)
+    assert cli.main(["--check-dot-preview=2026-11-24"]) == 0
+    assert seen["token"] == "unit-test-placeholder"
+    monkeypatch.delenv("TECHPULSE_DIGEST_READ_TOKEN", raising=False)
 
 
 @pytest.mark.parametrize("fail_second", [False, True])

@@ -8,3 +8,7 @@ __pycache__/
 .techpulse-summaries.sqlite3*
 .techpulse-delivery.sqlite3*
 .techpulse-interactive.sqlite3*
+
+build/
+*.egg-info/
+htmlcov/
