@@ -11,7 +11,12 @@ from techpulse import __main__ as cli
 from techpulse.articles import Article, Category
 from techpulse.interaction_store import CURSOR_LIFETIME, InteractionStore, polling_lock
 from techpulse.interactive import (
-    Access, InteractiveBot, NewsCache, parse_message, poll_updates, run_poller,
+    Access,
+    InteractiveBot,
+    NewsCache,
+    parse_message,
+    poll_updates,
+    run_poller,
 )
 from techpulse.personalization import Preferences
 from techpulse.telegram import TelegramError

@@ -78,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     if args.check_dot_preview is not None:
+        load_dotenv(Path(".env"))
         preview = read_dot_digest(args.check_dot_preview, preview=True)
         if preview is None:
             LOG.error("Could not validate the private Dot preview. Check the read secret and preview date.")

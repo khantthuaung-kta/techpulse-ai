@@ -10,6 +10,9 @@ from scripts.check_repository import main
     (".env", "placeholder", 1),
     ("delivery.sqlite3-wal", "placeholder", 1),
     ("notes.md", "gsk_" + "x" * 40, 1),
+    ("notes.md", "AKIA" + "A" * 16, 1),
+    ("key.pem", "-----BEGIN " + "PRIVATE KEY-----", 1),
+    ("notes.md", "xoxb-" + "1" * 20, 1),
 ])
 def test_repository_check_uses_git_index_without_printing_content(
     filename, content, expected, tmp_path, monkeypatch, capsys

@@ -4,7 +4,7 @@ TechPulse AI delivers a daily Telegram digest for a developer preparing for Japa
 
 [Architecture and delivery diagrams](docs/architecture.md) · [Deployment and recovery](docs/deployment.md) · [Portfolio demo and Japanese overview](docs/portfolio.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-For a credential-free preview, run `python -m scripts.demo` after installing the dependencies. It uses historical source fixtures and makes no network requests.
+For a credential-free preview, run `python -m scripts.demo` after installing the dependencies. `python -m techpulse` is the canonical CLI entry point; `python -m src.main` remains as a compatibility alias. It uses historical source fixtures and makes no network requests.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ From the repository root, with Python 3.12:
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python -m techpulse --dry-run
 ```
@@ -29,7 +29,7 @@ cp .env.example .env
 Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`, then run:
 
 ```sh
-python -m src.main --test-telegram
+python -m techpulse --test-telegram
 ```
 
 The bot sends “✅ TechPulse AI is connected successfully!” to the configured chat. This command only contacts Telegram and can run without a feed configuration. API errors and timeouts return a nonzero exit status. Check the chat before retrying a timeout because Telegram may already have delivered the message.
@@ -61,7 +61,7 @@ Cross-source deduplication uses normalized URLs and titles, with a conservative 
 Japan IT entries distinguish engineering coverage, jobs, and visa or regulatory updates. A policy headline qualifies only from an explicitly configured Japanese government feed with an HTTPS `.go.jp` feed and article link. For such a feed set `category = "Japan IT"` and `official_policy = true`. Job and policy entries show the original headline, publisher, and timestamp with their link.
 
 ```sh
-AI_PROVIDER=off python -m src.main --dry-run --explain --learn-tip
+AI_PROVIDER=off python -m techpulse --dry-run --explain --learn-tip
 ```
 
 The preview lists each selected story and its scoring factors. `--learn-tip` adds one reading exercise beside a selected publisher link when suitable source text exists. It also works with `--send`. The exercise uses no AI requests.
@@ -69,7 +69,7 @@ The preview lists each selected story and its scoring factors. `--learn-tip` add
 ## Extension points
 
 - `techpulse.sources` turns source responses into `Article` records.
-- `techpulse.articles` categorizes and ranks articles. The summarizer consumes selected records before rendering.
+- `techpulse.articles` categorizes articles; `techpulse.personalization` ranks them. The summarizer consumes selected records before rendering.
 - `techpulse.digest` renders the preview and Telegram messages. `techpulse.telegram` handles delivery.
 
 ## Optional Burmese summaries with Gemini
@@ -88,7 +88,7 @@ AI_SUMMARY_CACHE=.techpulse-summaries.sqlite3
 
 Fill in `GEMINI_API_KEY` locally. The SQLite cache is optional. Use a persistent local path to reuse validated summaries across invocations. Entries are keyed by article URL and evidence, model, and prompt version. The hosted workflow leaves the cache unset because the runner is ephemeral.
 
-Run `python -m src.main --dry-run` to preview with the configured AI provider. It can consume free Gemini quota and prints a Burmese headline, factual summary, career relevance, and the original article URL when adequate publisher text exists. Publisher feed descriptions or inline feed text are labeled **Headline/description-based**. Hacker News entries often contain only a headline. Headline-only items and failed or rejected summaries keep the original headline and URL. The collector uses feed-supplied text and does not request or bypass access controls on linked pages. Source quotes and numbers are checked against the supplied evidence, but an accepted model response can still misstate the source.
+Run `python -m techpulse --dry-run` to preview with the configured AI provider. It can consume free Gemini quota and prints a Burmese headline, factual summary, career relevance, and the original article URL when adequate publisher text exists. Publisher feed descriptions or inline feed text are labeled **Headline/description-based**. Hacker News entries often contain only a headline. Headline-only items and failed or rejected summaries keep the original headline and URL. The collector uses feed-supplied text and does not request or bypass access controls on linked pages. Source quotes and numbers are checked against the supplied evidence, but an accepted model response can still misstate the source.
 
 For GitHub Actions, add `GEMINI_API_KEY` as an **Actions secret**. Add `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.1-flash-lite`, and `GEMINI_FREE_TIER_CONFIRMED=true` under **Actions variables**. Try the preview before enabling a live manual send. The date in the digest heading uses Yangon time. Individual article timestamps remain UTC.
 
@@ -109,7 +109,7 @@ GROQ_API_KEY=
 GROQ_FREE_TIER_CONFIRMED=true
 ```
 
-Run `python -m src.main --dry-run` from the repository root. When an eligible story has publisher text, a successful preview includes a Burmese summary and the original link. Headline-only stories and failed inference use the original headline. Switch back to Gemini by restoring its provider and model settings. The app calls only the selected provider.
+Run `python -m techpulse --dry-run` from the repository root. When an eligible story has publisher text, a successful preview includes a Burmese summary and the original link. Headline-only stories and failed inference use the original headline. Switch back to Gemini by restoring its provider and model settings. The app calls only the selected provider.
 
 For GitHub Actions, set `AI_PROVIDER`, `AI_MODEL`, and `GROQ_FREE_TIER_CONFIRMED` as Actions variables and `GROQ_API_KEY` as an Actions secret. Verify in preview mode before enabling a live Telegram send.
 
@@ -117,7 +117,7 @@ Groq selects a publisher excerpt by ID. The app resolves that ID to the original
 
 ## GitHub Actions daily delivery
 
-The [daily workflow](.github/workflows/daily-news.yml) runs `python -m src.main --send` on Python 3.12 at 07:00 every day in `Asia/Yangon`. The workflow must be on the repository's default branch for scheduled delivery. GitHub can delay or drop scheduled runs during high load. [GitHub schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+The [daily workflow](.github/workflows/daily-news.yml) runs `python -m techpulse --send` on Python 3.12 at 07:00 every day in `Asia/Yangon`. The workflow must be on the repository's default branch for scheduled delivery. GitHub can delay or drop scheduled runs during high load. [GitHub schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 1. In the repository, open **Settings → Secrets and variables → Actions → New repository secret**. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` using the same values as your local `.env`. Keep `.env` local and ignored by Git.
 2. Open **Actions → Daily TechPulse AI digest → Run workflow**, select the default branch, and leave **Send a live Telegram digest** unchecked for a preview. Open **Preview the news digest** in the run logs to see the selected articles.
@@ -145,10 +145,10 @@ The ledger uses repository storage and the existing GitHub Actions runner. No ex
 Run the poller in the foreground when you want to use interactive commands:
 
 ```sh
-python -m src.main --poll-telegram
+python -m techpulse --poll-telegram
 ```
 
-Stop it with Ctrl+C. To process one batch of up to 20 updates and exit, use `python -m src.main --poll-telegram --poll-once`. The first batch can wait up to 20 seconds for Telegram to return updates. Both modes use the existing `--feeds` and `--preferences` options. The daily GitHub Actions workflow still sends the scheduled digest through its separate delivery ledger. Interactive polling requires no inbound port, scheduled job, or always-on hosting.
+Stop it with Ctrl+C. To process one batch of up to 20 updates and exit, use `python -m techpulse --poll-telegram --poll-once`. The first batch can wait up to 20 seconds for Telegram to return updates. Both modes use the existing `--feeds` and `--preferences` options. The daily GitHub Actions workflow still sends the scheduled digest through its separate delivery ledger. Interactive polling requires no inbound port, scheduled job, or always-on hosting.
 
 The poller uses the existing bot token. By default, it listens in the numeric `TELEGRAM_CHAT_ID` chat. If the daily digest goes to a channel or another destination, set the numeric `TELEGRAM_INTERACTIVE_CHAT_ID` for a private chat or group in your local `.env`. In a private chat, only the matching user ID is authorized by default. For a group, set `TELEGRAM_ALLOWED_USER_IDS` to a comma-separated list of numeric user IDs and address commands to the bot, for example `/latest@your_bot_username`. Group replies are visible to group members. Use a private chat for private bookmarks. Anonymous senders, other chats, and bot accounts are ignored.
 

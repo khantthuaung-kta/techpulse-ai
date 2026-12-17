@@ -14,7 +14,7 @@ DAY = date(2026, 11, 24)
 def test_uses_only_the_requested_folder_and_yangon_date(preview, folder, monkeypatch):
     response = MagicMock(status_code=200)
     response.__enter__.return_value = response
-    response.iter_content.return_value = ["မြန်မာ့သတင်း".encode("utf-8")]
+    response.iter_content.return_value = ["မြန်မာ့သတင်း".encode()]
     get = Mock(return_value=response)
     monkeypatch.setattr(dot_inbox.requests, "get", get)
     monkeypatch.setenv("TECHPULSE_DIGEST_READ_TOKEN", "unit-test-placeholder")

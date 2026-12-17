@@ -59,7 +59,7 @@ def read_dot_digest(day: date, *, preview: bool = False) -> str | None:
 
 def _part_cut(text: str) -> int:
     units = 0
-    for end, character in enumerate(text):
+    for end, character in enumerate(text):  # noqa: B007 - end is used after the loop
         units += 2 if ord(character) > 0xFFFF else 1
         if units > _PART_BODY_LIMIT:
             break
