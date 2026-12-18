@@ -11,6 +11,7 @@ from .summaries import (
     SCHEMA,
     SCHEMA_PROPERTIES,
     TEXT_LIMITS,
+    ProviderRateLimited,
     ProviderUnavailable,
     SummaryError,
     validate_summary,
@@ -130,6 +131,8 @@ class GroqProvider:
                                 user_message,
                             ],
                         }
+                elif status == 429:
+                    raise ProviderRateLimited("Groq HTTP 429")
                 elif status not in TRANSIENT_STATUS or attempt:
                     raise ProviderUnavailable(f"Groq HTTP {status}")
             time.sleep(1)
