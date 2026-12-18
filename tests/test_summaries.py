@@ -165,7 +165,7 @@ def test_malformed_or_incomplete_result_falls_back(article, ai_env, monkeypatch,
     assert configured_summaries([article]) == {}
 
 
-def test_dry_run_renders_summary_and_original_fallback(article, ai_env, monkeypatch, capsys):
+def test_dry_run_renders_summary_and_skips_headline_only(article, ai_env, monkeypatch, capsys):
     headline_only = replace(article, url="https://example.com/2", title="Local LLM news", description="")
     monkeypatch.setattr(cli, "collect", lambda feeds: ([article, headline_only], True))
     post = Mock(return_value=gemini_response())
@@ -173,8 +173,9 @@ def test_dry_run_renders_summary_and_original_fallback(article, ai_env, monkeypa
     assert cli.main(["--dry-run"]) == 0
     output = capsys.readouterr().out
     assert OUTPUT["summary"] in output and OUTPUT["relevance"] in output
-    assert "Headline/description-based" in output and "Burmese summary unavailable" in output
-    assert article.url in output and headline_only.url in output
+    assert "ထုတ်ဝေသူပေးထားတဲ့ စာသား" in output
+    assert headline_only.url not in output
+    assert article.url in output
     post.assert_called_once()
     assert "generativelanguage.googleapis.com" in post.call_args.args[0]
 
@@ -189,7 +190,7 @@ def test_burmese_telegram_batches_preserve_links(article):
     for message in result:
         assert telegram_length(unescape(re.sub(r"<[^>]*>", "", message))) <= TELEGRAM_LIMIT
         assert "Publisher &amp; Blog" in message
-    assert sum(message.count("Original article") for message in result) == 10
+    assert sum(message.count("မူရင်းသတင်း") for message in result) == 10
     assert all(f"{i}?a=1&amp;b=2" in "\n".join(result) for i in range(10))
 
 
@@ -265,7 +266,7 @@ def test_groq_dry_run_renders_burmese(article, groq_env, monkeypatch, capsys):
     assert "tools" not in options["json"]
 
 
-def test_cli_promotes_publisher_text_only_with_ready_ai(article, groq_env, monkeypatch, capsys, tmp_path):
+def test_cli_requires_publisher_text_and_confirmed_provider(article, groq_env, monkeypatch, capsys, tmp_path):
     headlines = [
         replace(article, title=f"Python update {i}", url=f"https://example.org/{i}",
                 source="Hacker News", popularity=80, description="")
@@ -285,7 +286,7 @@ def test_cli_promotes_publisher_text_only_with_ready_ai(article, groq_env, monke
     post.assert_called_once()
 
     monkeypatch.setenv("GROQ_FREE_TIER_CONFIRMED", "false")
-    assert cli.main(args) == 0
+    assert cli.main(args) == 1
     assert article.url not in capsys.readouterr().out
     post.assert_called_once()
 

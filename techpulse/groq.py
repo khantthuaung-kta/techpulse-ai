@@ -36,10 +36,9 @@ GROQ_PROMPT = PROMPT.replace(
     "In evidence, return the string ID of the publisher excerpt that supports the summary.",
 ) + """
 Write all three display fields in Burmese (မြန်မာဘာသာ), even if the article
-is in Japanese or English. Keep names in their original spelling. Use two
-short sentences for the summary and one short sentence for relevance. Aim
-for at most 120 characters in the headline, 250 in the summary and 100 in
-relevance. Avoid listing the reader's whole tech stack. Omit quantities,
+is in Japanese or English. Keep names in their original spelling. Prefer
+a clear paragraph in each display field other than the headline. Do not
+pad short evidence. Avoid listing the reader's whole tech stack. Omit quantities,
 dates, and counts. Keep only dotted software versions and product identifiers
 that occur verbatim in the source, such as Python 3.12. Preserve
 attribution and uncertainty, especially in claims of scientific results.
@@ -97,7 +96,7 @@ class GroqProvider:
             }},
             "reasoning_effort": "medium",
             "temperature": 0.2,
-            "max_completion_tokens": 1536,
+            "max_completion_tokens": 2560,
         }
         for attempt in range(2):
             try:

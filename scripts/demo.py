@@ -85,7 +85,7 @@ def main() -> int:
         len(articles) == 2
         and len({url_key(article.url) for article in articles}) == 2
         and len({title_key(article.title) for article in articles}) == 2
-        and sum(message.count("Headline/description-based") for message in visible) == 1
+        and sum(message.count("ထုတ်ဝေသူပေးထားတဲ့ စာသား") for message in visible) == 1
         and sum(message.count("Burmese summary unavailable") for message in visible) == 1
         and all(article.url in "".join(messages) for article in articles)
         and all(telegram_length(message) <= TELEGRAM_LIMIT for message in visible)

@@ -26,7 +26,7 @@ class GeminiProvider:
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "responseJsonSchema": SCHEMA,
-                "maxOutputTokens": 1024,
+                "maxOutputTokens": 2560,
                 "thinkingConfig": {"thinkingLevel": "MINIMAL"},
             },
         }

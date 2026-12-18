@@ -275,3 +275,57 @@ def test_long_dot_edition_uses_one_multipart_claim(configured, monkeypatch, fail
         assert len(posts) == expected_parts and record.status == "sent"
         assert "".join(unescape(posted["text"]).split("\n\n", 1)[1] for posted in posts) == source
     assert all(telegram_length(unescape(posted["text"])) <= TELEGRAM_LIMIT for posted in posts)
+
+
+def test_enabled_provider_does_not_send_english_or_read_dot_inbox(configured, monkeypatch, caplog):
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    get = Mock()
+    post = Mock()
+    monkeypatch.setattr(cli, "read_dot_digest", get)
+    monkeypatch.setattr(requests, "post", post)
+    assert cli.main(["--send"]) == 1
+    assert "needs a working AI configuration" in caplog.text
+    get.assert_not_called()
+    post.assert_not_called()
+
+
+def test_bot_sends_own_burmese_story_and_skips_headline_only(configured, monkeypatch, article):
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "mock-api-key")
+    monkeypatch.setenv("GEMINI_FREE_TIER_CONFIRMED", "true")
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    story = Article(
+        "FastAPI adds a new routing option", "https://example.org/fastapi", "FastAPI",
+        article.published_at, Category.PROGRAMMING,
+        description="FastAPI introduces a routing option for explicitly registering route order.",
+    )
+    monkeypatch.setattr(cli, "collect", lambda feeds: ([article, story], True))
+    dot = Mock()
+    monkeypatch.setattr(cli, "read_dot_digest", dot)
+    summary = {
+        "headline": "FastAPI မှာ route အစဉ် သတ်မှတ်နိုင်ပြီ",
+        "summary": "FastAPI မှာ route အစဉ်ကို တိတိကျကျ သတ်မှတ်ဖို့ နည်းလမ်းအသစ် ထည့်ထားတယ်။",
+        "relevance": "ကိုယ့် project ရဲ့ route တွေ ထပ်နေရင် ဒီနည်းလမ်းကို စမ်းကြည့်လို့ရတယ်။",
+        "evidence": "explicitly registering route order",
+    }
+    generate = Mock(side_effect=[{}, summary])
+    monkeypatch.setattr("techpulse.gemini.GeminiProvider.summarize", generate)
+    post = Mock()
+    monkeypatch.setattr(requests, "post", post)
+    # A failed summary must not create a daily claim that blocks a later successful send.
+    assert cli.main(["--send"]) == 1
+    post.assert_not_called()
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b'{"ok":true,"result":{"message_id":134}}'
+    post.return_value = response
+    assert cli.main(["--send"]) == 0
+    assert cli.main(["--send"]) == 0
+    dot.assert_not_called()
+    assert generate.call_count == 2
+    post.assert_called_once()
+    payload = post.call_args.kwargs["json"]["text"]
+    assert "ဘာဖြစ်တာလဲ။" in payload and "ဘာကြောင့် အရေးပါသလဲ။" in payload
+    assert "မူရင်းသတင်း" in payload and story.url in payload
+    assert article.url.replace("&", "&amp;") not in payload

@@ -88,13 +88,13 @@ AI_SUMMARY_CACHE=.techpulse-summaries.sqlite3
 
 Fill in `GEMINI_API_KEY` locally. The SQLite cache is optional. Use a persistent local path to reuse validated summaries across invocations. Entries are keyed by article URL and evidence, model, and prompt version. The hosted workflow leaves the cache unset because the runner is ephemeral.
 
-Run `python -m techpulse --dry-run` to preview with the configured AI provider. It can consume free Gemini quota and prints a Burmese headline, factual summary, career relevance, and the original article URL when adequate publisher text exists. Publisher feed descriptions or inline feed text are labeled **Headline/description-based**. Hacker News entries often contain only a headline. Headline-only items and failed or rejected summaries keep the original headline and URL. The collector uses feed-supplied text and does not request or bypass access controls on linked pages. Source quotes and numbers are checked against the supplied evidence, but an accepted model response can still misstate the source.
+Run `python -m techpulse --dry-run` to preview with the configured AI provider. It can consume free Gemini quota. With Gemini or Groq selected, TechPulse generates its own Burmese digest instead of reading the optional Dot inbox. It publishes up to five validated stories, each with a Burmese headline, an explanation of what changed, why it matters or what to try, and the original source link. It uses publisher feed descriptions or inline feed text. Headline-only items and failed or rejected summaries are skipped in this mode. If no stories can be generated, no headline-only Telegram message is sent. The collector uses feed-supplied text and does not request or bypass access controls on linked pages. Source quotes and numbers are checked against the supplied evidence, but an accepted model response can still misstate the source.
 
 For GitHub Actions, add `GEMINI_API_KEY` as an **Actions secret**. Add `AI_PROVIDER=gemini`, `AI_MODEL=gemini-3.1-flash-lite`, and `GEMINI_FREE_TIER_CONFIRMED=true` under **Actions variables**. Try the preview before enabling a live manual send. The date in the digest heading uses Yangon time. Individual article timestamps remain UTC.
 
-Expect one serial request per eligible uncached item, with at most 10 first attempts per digest. A timeout or transient server error allows one retry after a delay. Quota and authentication failures stop further Gemini requests for that digest. If free-tier access or quota runs out, leave billing disabled and use the original-headline fallback.
+Expect one serial request per eligible uncached item, with at most 10 first attempts per digest. A timeout or transient server error allows one retry after a delay. Quota and authentication failures stop further Gemini requests for that digest. If free-tier access or quota runs out, leave billing disabled. TechPulse sends only the validated Burmese stories that are already available.
 
-If the preview selects only headline-only items, it can report zero summaries without contacting Gemini. If Gemini reports that free-tier API access is unavailable from the current location, the digest falls back to original headlines. Check [Google's available regions](https://ai.google.dev/gemini-api/docs/available-regions) and keep billing disabled for a $0 budget.
+If the preview selects only headline-only items, it can report zero summaries without contacting Gemini. If Gemini reports that free-tier API access is unavailable from the current location, no untranslated edition is sent in this mode. Check [Google's available regions](https://ai.google.dev/gemini-api/docs/available-regions) and keep billing disabled for a $0 budget.
 
 ### GroqCloud alternative
 
@@ -109,11 +109,11 @@ GROQ_API_KEY=
 GROQ_FREE_TIER_CONFIRMED=true
 ```
 
-Run `python -m techpulse --dry-run` from the repository root. When an eligible story has publisher text, a successful preview includes a Burmese summary and the original link. Headline-only stories and failed inference use the original headline. Switch back to Gemini by restoring its provider and model settings. The app calls only the selected provider.
+Run `python -m techpulse --dry-run` from the repository root. When an eligible story has publisher text, a successful preview includes a Burmese summary and the original link. Headline-only stories and failed inference are skipped when Groq is selected. Switch back to Gemini by restoring its provider and model settings. The app calls only the selected provider.
 
 For GitHub Actions, set `AI_PROVIDER`, `AI_MODEL`, and `GROQ_FREE_TIER_CONFIRMED` as Actions variables and `GROQ_API_KEY` as an Actions secret. Verify in preview mode before enabling a live Telegram send.
 
-Groq selects a publisher excerpt by ID. The app resolves that ID to the original text and rejects invalid Burmese fields and missing attribution for explicitly claimed results. The prompt masks standalone quantities and Katakana personal names marked with a Japanese honorific to reduce unit and name mistranslations. The validator still checks the original excerpt and rejects generated quantities. Dotted versions and numbered product identifiers can pass when copied from the source. If Groq rejects its generated JSON or the output fails validation, the app can use one corrective attempt with the same excerpts and schema. The two-request limit per item still applies. If the retry fails, the original headline and link remain in the digest.
+Groq selects a publisher excerpt by ID. The app resolves that ID to the original text and rejects invalid Burmese fields and missing attribution for explicitly claimed results. The prompt masks standalone quantities and Katakana personal names marked with a Japanese honorific to reduce unit and name mistranslations. The validator still checks the original excerpt and rejects generated quantities. Dotted versions and numbered product identifiers can pass when copied from the source. If Groq rejects its generated JSON or the output fails validation, the app can use one corrective attempt with the same excerpts and schema. The two-request limit per item still applies. If the retry fails, the story is skipped in the Groq digest.
 
 ## GitHub Actions daily delivery
 
@@ -165,7 +165,7 @@ For a local smoke test, start the poller and send `/help`, wait three seconds, t
 
 ## Optional Dot-authored Telegram digest
 
-The daily 07:00 Yangon job can prefer a private-source digest while keeping the
+When no AI provider is selected, the daily 07:00 Yangon job can prefer a private-source digest while keeping the
 existing fallback and once-per-date delivery ledger. In this repository's Actions
 secrets, set `TECHPULSE_DIGEST_READ_TOKEN` to a fine-grained GitHub token with
 read-only Contents access scoped to `khantthuaung-kta/techpulse-digest-inbox`.

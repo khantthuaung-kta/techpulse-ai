@@ -8,6 +8,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from .ai_config import configured_summaries, load_summary_settings
+from .articles import publisher_text
 from .delivery import YANGON, already_claimed, deliver, delivery_date, open_ledger
 from .digest import render_digest
 from .dot_inbox import read_dot_digest, split_dot_digest
@@ -86,7 +87,14 @@ def main(argv: list[str] | None = None) -> int:
         LOG.info("Private Dot preview validated; content omitted and no Telegram message sent.")
         return 0
 
-    if args.send:
+    if args.dry_run:
+        load_dotenv(Path(".env"))
+    settings = load_summary_settings()
+    if settings.requested and settings.provider is None and (args.send or args.dry_run):
+        LOG.error("TechPulse Burmese digest needs a working AI configuration; no digest sent.")
+        return 1
+
+    if args.send and not settings.requested:
         dot_digest = read_dot_digest(day)
         if dot_digest is not None:
             try:
@@ -120,25 +128,33 @@ def main(argv: list[str] | None = None) -> int:
         LOG.error("All news sources failed.")
         return 1
 
-    if args.dry_run:
-        load_dotenv(Path(".env"))
     fetched = len(articles)
     if args.send:
         articles = [article for article in articles if not article_fingerprints(article) & seen]
     skipped = fetched - len(articles)
-    settings = load_summary_settings()
+    if settings.requested:
+        articles = [article for article in articles if publisher_text(article)]
     now = datetime.now(UTC)
-    ranked = rank_digest(
-        articles, now, preferences, prefer_publisher_text=settings.provider is not None
-    )
+    ranked = rank_digest(articles, now, preferences)
     selected = [story.article for story in ranked]
     LOG.info("Digest counts fetched=%d previously_delivered=%d filtered=%d selected=%d.",
              fetched, skipped, len(articles) - len(selected), len(selected))
-    if args.send and not selected:
-        LOG.info("No eligible unsent stories. No Telegram message or daily claim created.")
-        return 0
+    if not selected:
+        if args.send:
+            LOG.info("No eligible unsent stories. No Telegram message or daily claim created.")
+            return 0
+        if settings.requested:
+            print("မြန်မာလို အနှစ်ချုပ်ရေးဖို့ စာသားလုံလောက်တဲ့ သတင်း မတွေ့ပါ။")
+            return 0
     summaries = configured_summaries(selected, settings)
     LOG.info("Digest summary count translated=%d selected=%d.", len(summaries or {}), len(selected))
+    if settings.requested:
+        written = summaries or {}
+        ranked = [story for story in ranked if story.article.url in written][:5]
+        selected = [story.article for story in ranked]
+        if not selected:
+            LOG.warning("No validated Burmese stories; no Telegram message or daily claim created.")
+            return 1
     if args.dry_run:
         print(render_digest(selected, now, summaries=summaries, learn_tip=args.learn_tip)[0])
         if args.explain and ranked:

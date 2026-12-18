@@ -30,14 +30,14 @@ def load_summary_settings() -> SummarySettings:
         return SummarySettings(requested=False)
     config = PROVIDERS.get(name)
     if config is None:
-        LOG.warning("Unsupported AI provider. Using original headlines.")
+        LOG.warning("Unsupported AI provider.")
         return SummarySettings(requested=True)
     adapter, supported_model, prefix = config
     model = os.getenv("AI_MODEL", "").strip() or supported_model
     api_key = os.getenv(f"{prefix}_API_KEY", "").strip()
     free_confirmed = os.getenv(f"{prefix}_FREE_TIER_CONFIRMED", "").strip().lower() == "true"
     if model != supported_model or not api_key or not free_confirmed:
-        LOG.warning("AI configuration incomplete or unsupported. Using original headlines.")
+        LOG.warning("AI configuration incomplete or unsupported.")
         return SummarySettings(requested=True)
     cache = os.getenv("AI_SUMMARY_CACHE", "").strip()
     return SummarySettings(True, adapter(api_key, model), Path(cache) if cache else None)

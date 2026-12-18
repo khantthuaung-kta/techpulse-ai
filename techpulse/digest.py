@@ -43,9 +43,11 @@ def render_digest(
             lines.append(f"Japan IT · {topic}")
         if summary:
             lines.extend([
-                "Headline/description-based",
-                summary.summary,
-                f"ဘာကြောင့် အရေးပါသလဲ — {summary.relevance}",
+                "ထုတ်ဝေသူပေးထားတဲ့ စာသားကို အခြေခံထားပါတယ်။",
+                "",
+                f"ဘာဖြစ်တာလဲ။ {summary.summary}",
+                "",
+                f"ဘာကြောင့် အရေးပါသလဲ။ {summary.relevance}",
             ])
         elif summaries is not None:
             lines.append("Original headline · Burmese summary unavailable")
@@ -54,8 +56,9 @@ def render_digest(
         details = "\n".join(lines)
         if telegram:
             url = escape(article.url, quote=True)
-            block = f'\n\n<b>{escape(title)}</b>\n{escape(details)}\n<a href="{url}">Original article</a>'
-            block_length = telegram_length(f"\n\n{title}\n{details}\nOriginal article")
+            label = "မူရင်းသတင်း" if summary else "Original article"
+            block = f'\n\n<b>{escape(title)}</b>\n{escape(details)}\n<a href="{url}">{label}</a>'
+            block_length = telegram_length(f"\n\n{title}\n{details}\n{label}")
             if length + block_length > TELEGRAM_LIMIT:
                 messages.append(message)
                 message = f"<b>{continued}</b>"
