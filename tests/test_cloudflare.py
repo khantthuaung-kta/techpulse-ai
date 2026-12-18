@@ -42,7 +42,7 @@ def test_other_primary_errors_do_not_trigger_backup(error):
 def test_workers_ai_request_and_cap(monkeypatch):
     result = {"headline": "မြန်မာစာ"}
     post = Mock(return_value=Mock(status_code=200, **{
-        "json.return_value": {"success": True, "result": {"response": json.dumps(result)}},
+        "json.return_value": {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(result)}}]},
     }))
     monkeypatch.setattr("techpulse.cloudflare.requests.post", post)
     provider = WorkersAI(ACCOUNT, "mock-token")
@@ -52,9 +52,11 @@ def test_workers_ai_request_and_cap(monkeypatch):
         provider.summarize("Another", "Publisher source")
     assert post.call_count == CAP
     args, kwargs = post.call_args
-    assert args == (f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/ai/run/{MODEL}",)
+    assert args == (f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/ai/v1/chat/completions",)
     assert kwargs["headers"] == {"Authorization": "Bearer mock-token"}
     assert kwargs["allow_redirects"] is False
+    assert kwargs["json"]["model"] == MODEL
+    assert kwargs["json"]["response_format"] == {"type": "json_object"}
     assert json.loads(kwargs["json"]["messages"][1]["content"]) == {
         "headline": "Title", "description": "Publisher source",
     }
@@ -89,3 +91,39 @@ def test_smoke_never_needs_telegram(monkeypatch):
     assert not os.getenv("TELEGRAM_CHAT_ID")
     run.assert_called_once()
     load_credentials.assert_not_called()
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_demo_is_one_plain_message_only_after_both_valid(monkeypatch, valid):
+    from techpulse import cloudflare
+
+    call_count = 0
+
+    def summarize(headline, description):
+        nonlocal call_count
+        call_count += 1
+        if not valid and call_count == 2:
+            return {}
+        return {
+            "headline": "မြန်မာသတင်း ခေါင်းစဉ်",
+            "summary": "ပြောင်းလဲမှုကို မြန်မာလို ရှင်းပြထားပါတယ်။",
+            "relevance": "အသုံးပြုသူက ကိုယ့်စီမံကိန်းမှာ စမ်းလို့ရပါတယ်။",
+            "evidence": description,
+        }
+
+    provider = Mock(cache_namespace="workers", summarize=summarize)
+    monkeypatch.setattr(cloudflare, "configured_workers_ai", lambda: provider)
+    credentials = Mock(return_value=("mock-token", "mock-chat"))
+    deliver = Mock()
+    monkeypatch.setattr(cloudflare, "load_credentials", credentials)
+    monkeypatch.setattr(cloudflare, "send_messages", deliver)
+    assert cloudflare.smoke_test(send_demo=True) == (0 if valid else 1)
+    if valid:
+        deliver.assert_called_once()
+        assert deliver.call_args.kwargs["parse_mode"] is None
+        messages = deliver.call_args.args[0]
+        assert len(messages) == 1 and "DEMO" in messages[0]
+        assert "1. မြန်မာသတင်း" in messages[0] and "2. မြန်မာသတင်း" in messages[0]
+    else:
+        deliver.assert_not_called()
+        credentials.assert_not_called()

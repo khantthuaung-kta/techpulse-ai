@@ -10,6 +10,10 @@ on:
         description: 'Send a live Telegram digest. Leave unchecked to preview.'
         type: boolean
         default: false
+      send_cloudflare_demo:
+        description: 'Send ONE labeled synthetic demo via the existing Telegram bot.'
+        type: boolean
+        default: false
       check_cloudflare:
         description: 'Test Workers AI with two synthetic stories; never send to Telegram.'
         type: boolean
@@ -29,7 +33,7 @@ concurrency:
 jobs:
   preview:
     name: Preview the daily digest
-    if: github.event_name == 'workflow_dispatch' && (!inputs.send_to_telegram || inputs.check_cloudflare)
+    if: github.event_name == 'workflow_dispatch' && (!inputs.send_to_telegram || inputs.check_cloudflare || inputs.send_cloudflare_demo)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -46,20 +50,29 @@ jobs:
       - name: Run regression tests
         run: python -m scripts.demo --check
       - name: Verify a private Dot preview without sending
-        if: ${{ !inputs.check_cloudflare && inputs.dot_preview_date != '' }}
+        if: ${{ !inputs.check_cloudflare && !inputs.send_cloudflare_demo && inputs.dot_preview_date != '' }}
         env:
           TECHPULSE_DIGEST_READ_TOKEN: ${{ secrets.TECHPULSE_DIGEST_READ_TOKEN }}
           DOT_PREVIEW_DATE: ${{ inputs.dot_preview_date }}
         run: python -m src.main --check-dot-preview="$DOT_PREVIEW_DATE"
+      - name: Send an explicitly requested demo
+        if: inputs.send_cloudflare_demo && !inputs.send_to_telegram && !inputs.check_cloudflare && github.run_attempt == '1'
+        env:
+          CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m src.main --send-cloudflare-demo
       - name: Verify Workers AI without sending
-        if: inputs.check_cloudflare
+        if: ${{ inputs.check_cloudflare && !inputs.send_cloudflare_demo }}
         env:
           CLOUDFLARE_FREE_TIER_CONFIRMED: ${{ vars.CLOUDFLARE_FREE_TIER_CONFIRMED }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python -m src.main --check-cloudflare
       - name: Preview the news digest
-        if: ${{ !inputs.check_cloudflare && inputs.dot_preview_date == '' }}
+        if: ${{ !inputs.check_cloudflare && !inputs.send_cloudflare_demo && inputs.dot_preview_date == '' }}
         env:
           AI_PROVIDER: ${{ vars.AI_PROVIDER }}
           AI_MODEL: ${{ vars.AI_MODEL }}
@@ -74,7 +87,7 @@ jobs:
 
   daily-news:
     name: Build and deliver the news digest
-    if: github.event_name == 'schedule' || (inputs.send_to_telegram && !inputs.check_cloudflare && inputs.dot_preview_date == '')
+    if: github.event_name == 'schedule' || (inputs.send_to_telegram && !inputs.check_cloudflare && !inputs.send_cloudflare_demo && inputs.dot_preview_date == '')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

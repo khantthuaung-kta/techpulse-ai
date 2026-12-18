@@ -15,6 +15,7 @@ from .summaries import (
     SummaryProvider,
     validate_summary,
 )
+from .telegram import TelegramError, load_credentials, send_messages
 
 LOG = logging.getLogger(__name__)
 MODEL = "@cf/google/gemma-4-26b-a4b-it"
@@ -28,7 +29,7 @@ class WorkersAI:
     def __init__(self, account_id: str, token: str) -> None:
         if not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
             raise ValueError("Invalid Cloudflare account ID.")
-        self.url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{MODEL}"
+        self.url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions"
         self.token = token
         self.remaining = CAP
 
@@ -41,6 +42,7 @@ class WorkersAI:
                 self.url,
                 headers={"Authorization": f"Bearer {self.token}"},
                 json={
+                    "model": MODEL,
                     "messages": [
                         {"role": "system", "content": PROMPT + "\nReturn one JSON object with string keys "
                          "headline, summary, relevance, evidence. Do not use code fences."},
@@ -48,10 +50,11 @@ class WorkersAI:
                             {"headline": headline, "description": description}, ensure_ascii=False
                         )},
                     ],
-                    "max_completion_tokens": 2048,
+                    "max_completion_tokens": 3072,
+                    "response_format": {"type": "json_object"},
                     "temperature": 0.2,
                 },
-                timeout=(5, 50),
+                timeout=(5, 65),
                 allow_redirects=False,
             )
         except requests.RequestException:
@@ -59,22 +62,19 @@ class WorkersAI:
         if response.status_code != 200:
             raise ProviderUnavailable(f"Workers AI HTTP {response.status_code}")
         try:
-            envelope = response.json()
-            result = envelope["result"]
-            if envelope.get("success") is not True or not isinstance(result, dict):
-                raise TypeError
-            raw = result.get("response")
-            # The service documents both native result.response and chat-completions output.
-            if raw is None:
-                choice = result["choices"][0]
-                if choice.get("finish_reason") == "length":
-                    raise TypeError
-                raw = choice["message"]["content"]
+            payload = response.json()
+            # Some Workers AI gateways wrap the Chat Completions envelope.
+            choice = payload.get("result", payload)["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise SummaryError("Workers AI output reached the completion limit")
+            raw = choice["message"]["content"]
+            if not isinstance(raw, str) or not raw.strip():
+                raise SummaryError("Workers AI response had no final answer")
             cleaned = raw.strip()
             match = FENCE.fullmatch(cleaned)
             return json.loads(match[1] if match else cleaned)
         except (AttributeError, IndexError, KeyError, TypeError, ValueError):
-            raise SummaryError("Invalid Workers AI summary response") from None
+            raise SummaryError("Invalid Workers AI chat completion JSON") from None
 
 
 class OnGroqRateLimit:
@@ -109,8 +109,8 @@ def configured_workers_ai() -> WorkersAI | None:
         return None
 
 
-def smoke_test() -> int:
-    """Run two real non-delivery probes using synthetic English and Japanese sources."""
+def smoke_test(*, send_demo: bool = False) -> int:
+    """Validate two real inferences; send a labeled demo only when explicitly requested."""
     provider = configured_workers_ai()
     if provider is None:
         LOG.error("Workers AI smoke test needs verified Free configuration and credentials.")
@@ -131,15 +131,34 @@ def smoke_test() -> int:
             raise ProviderRateLimited("Simulated Groq HTTP 429")
 
     fallback = OnGroqRateLimit(SimulatedLimitedGroq(), provider)
+    blocks = []
     try:
         for headline, description in fixtures:
             result = validate_summary(fallback.summarize(headline, description), headline, description)
-            print(f"\n{result.headline}\n{result.summary}\n{result.relevance}")
+            blocks.append(f"{result.headline}\n\nဘာဖြစ်တာလဲ။ {result.summary}\n\n"
+                          f"ဘာကြောင့် အရေးပါသလဲ။ {result.relevance}")
     except ProviderUnavailable as error:
         LOG.error("Workers AI smoke test failed: %s", error)
         return 1
-    except SummaryError:
-        LOG.error("Workers AI smoke test did not produce two valid Burmese summaries.")
+    except SummaryError as error:
+        LOG.error("Workers AI smoke test rejected a response: %s", error)
         return 1
-    LOG.info("Workers AI smoke test passed: two validated Burmese stories, no Telegram send.")
+    if send_demo:
+        # Never touch the scheduled delivery ledger or send a partially validated demo.
+        message = "TechPulse AI · DEMO\nစမ်းသပ်ဒေတာပါ။ တကယ့်သတင်း မဟုတ်ပါ။\n\n" + "\n\n".join(
+            f"{number}. {block}" for number, block in enumerate(blocks, 1)
+        )
+        if len(message.encode("utf-16-le")) // 2 > 4096:
+            LOG.error("Demo too long for one Telegram message. Nothing sent.")
+            return 1
+        try:
+            token, chat_id = load_credentials()
+            send_messages([message], token, chat_id, parse_mode=None)
+        except TelegramError as error:
+            LOG.error("Demo delivery not confirmed: %s", error)
+            return 1
+        LOG.info("Exactly one TechPulse demo message was acknowledged by Telegram.")
+    else:
+        print("\n\n".join(blocks))
+        LOG.info("Workers AI smoke test passed: two validated Burmese stories, no Telegram send.")
     return 0

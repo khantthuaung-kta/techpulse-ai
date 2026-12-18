@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--send", action="store_true", help="Deliver the digest to Telegram.")
     mode.add_argument("--check-dot-preview", type=date.fromisoformat, metavar="YYYY-MM-DD",
                       help="Verify a private inbox preview without Telegram or public output.")
+    mode.add_argument("--send-cloudflare-demo", action="store_true", help="Send one validated synthetic demo.")
     mode.add_argument("--check-cloudflare", action="store_true", help="Test Workers AI without sending to Telegram.")
     mode.add_argument("--test-telegram", action="store_true", help="Send a Telegram connection test message.")
     mode.add_argument("--poll-telegram", action="store_true", help="Run the interactive Telegram bot locally.")
@@ -79,6 +80,10 @@ def main(argv: list[str] | None = None) -> int:
         except LedgerError as error:
             LOG.error("%s", error)
             return 1
+
+    if args.send_cloudflare_demo:
+        load_dotenv(Path(".env"))
+        return smoke_test(send_demo=True)
 
     if args.check_cloudflare:
         load_dotenv(Path(".env"))
