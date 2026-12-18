@@ -115,6 +115,20 @@ For GitHub Actions, set `AI_PROVIDER`, `AI_MODEL`, and `GROQ_FREE_TIER_CONFIRMED
 
 Groq selects a publisher excerpt by ID. The app resolves that ID to the original text and rejects invalid Burmese fields and missing attribution for explicitly claimed results. The prompt masks standalone quantities and Katakana personal names marked with a Japanese honorific to reduce unit and name mistranslations. The validator still checks the original excerpt and rejects generated quantities. Dotted versions and numbered product identifiers can pass when copied from the source. If Groq rejects its generated JSON or the output fails validation, the app can use one corrective attempt with the same excerpts and schema. The two-request limit per item still applies. If the retry fails, the story is skipped in the Groq digest.
 
+### Optional Workers AI backup when Groq is rate limited
+
+Keep `AI_PROVIDER=groq`. Only on a verified Cloudflare Workers Free account, add
+`CLOUDFLARE_FREE_TIER_CONFIRMED=true` and `CLOUDFLARE_ACCOUNT_ID` as Actions variables
+and `CLOUDFLARE_API_TOKEN` as an Actions secret. Use an account-scoped Workers AI token,
+not a global API key. Without all three, Groq behaves as before. The backup runs only on
+Groq HTTP 429, uses Gemma 4, and makes at most five requests per digest. Unverified
+summaries still get skipped. The free-tier flag does not check the billing plan itself.
+
+To make two real API calls with synthetic English and Japanese stories and simulate
+Groq rate limiting without Telegram, select **Test Workers AI** when manually running
+the daily workflow, or run `python -m techpulse --check-cloudflare` locally.
+The scheduled time and delivery ledger are unchanged.
+
 ## GitHub Actions daily delivery
 
 The [daily workflow](.github/workflows/daily-news.yml) runs `python -m techpulse --send` on Python 3.12 at 07:00 every day in `Asia/Yangon`. The workflow must be on the repository's default branch for scheduled delivery. GitHub can delay or drop scheduled runs during high load. [GitHub schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)

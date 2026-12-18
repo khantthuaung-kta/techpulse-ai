@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import gemini, groq
 from .articles import Article
+from .cloudflare import OnGroqRateLimit, configured_workers_ai
 from .summaries import Summary, SummaryProvider, summarize_articles
 
 LOG = logging.getLogger(__name__)
@@ -40,7 +41,12 @@ def load_summary_settings() -> SummarySettings:
         LOG.warning("AI configuration incomplete or unsupported.")
         return SummarySettings(requested=True)
     cache = os.getenv("AI_SUMMARY_CACHE", "").strip()
-    return SummarySettings(True, adapter(api_key, model), Path(cache) if cache else None)
+    provider = adapter(api_key, model)
+    if name == "groq":
+        backup = configured_workers_ai()
+        if backup is not None:
+            provider = OnGroqRateLimit(provider, backup)
+    return SummarySettings(True, provider, Path(cache) if cache else None)
 
 
 def configured_summaries(

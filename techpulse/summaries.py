@@ -48,6 +48,10 @@ class ProviderUnavailable(SummaryError):
     """Stop requests for this digest, such as after quota exhaustion."""
 
 
+class ProviderRateLimited(ProviderUnavailable):
+    """The primary provider returned HTTP 429."""
+
+
 @dataclass(frozen=True, slots=True)
 class Summary:
     headline: str
