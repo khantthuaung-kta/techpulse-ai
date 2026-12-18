@@ -50,8 +50,8 @@ class WorkersAI:
                             {"headline": headline, "description": description}, ensure_ascii=False
                         )},
                     ],
-                    "max_completion_tokens": 3072,
-                    "response_format": {"type": "json_object"},
+                    "max_completion_tokens": 1536,
+                    "chat_template_kwargs": {"enable_thinking": False},
                     "temperature": 0.2,
                 },
                 timeout=(5, 65),

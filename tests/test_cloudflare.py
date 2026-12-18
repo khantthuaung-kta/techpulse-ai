@@ -56,7 +56,7 @@ def test_workers_ai_request_and_cap(monkeypatch):
     assert kwargs["headers"] == {"Authorization": "Bearer mock-token"}
     assert kwargs["allow_redirects"] is False
     assert kwargs["json"]["model"] == MODEL
-    assert kwargs["json"]["response_format"] == {"type": "json_object"}
+    assert kwargs["json"]["chat_template_kwargs"] == {"enable_thinking": False}
     assert json.loads(kwargs["json"]["messages"][1]["content"]) == {
         "headline": "Title", "description": "Publisher source",
     }
