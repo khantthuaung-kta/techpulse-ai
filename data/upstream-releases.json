@@ -1,9 +1,9 @@
 {
   "expo/expo": {
-    "tag": "expo@59.0.4",
-    "title": "expo@59.0.4",
-    "published_at": "2026-12-18T01:45:33Z",
-    "url": "https://github.com/expo/expo/releases/tag/expo%4059.0.4"
+    "tag": "expo@59.0.5",
+    "title": "expo@59.0.5",
+    "published_at": "2026-12-18T19:55:44Z",
+    "url": "https://github.com/expo/expo/releases/tag/expo%4059.0.5"
   },
   "fastapi/fastapi": {
     "tag": "0.168.3",
@@ -12,10 +12,10 @@
     "url": "https://github.com/fastapi/fastapi/releases/tag/0.168.3"
   },
   "microsoft/vscode": {
-    "tag": "1.151.0",
-    "title": "1.151",
-    "published_at": "2026-12-15T13:29:50Z",
-    "url": "https://github.com/microsoft/vscode/releases/tag/1.151.0"
+    "tag": "1.151.1",
+    "title": "1.151.1",
+    "published_at": "2026-12-19T06:35:07Z",
+    "url": "https://github.com/microsoft/vscode/releases/tag/1.151.1"
   },
   "odoo/owl": {
     "tag": "v2.8.2",
