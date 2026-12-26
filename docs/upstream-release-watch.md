@@ -6,7 +6,7 @@ Sources are the upstream projects linked below. No daily filler commits are made
 | Project | Latest stable tag | Published (UTC) | Release |
 | --- | --- | --- | --- |
 | `expo/expo` | `expo@59.0.7` | 2026-12-22 | [View release](https://github.com/expo/expo/releases/tag/expo%4059.0.7) |
-| `fastapi/fastapi` | `0.168.4` | 2026-12-21 | [View release](https://github.com/fastapi/fastapi/releases/tag/0.168.4) |
+| `fastapi/fastapi` | `0.168.5` | 2026-12-25 | [View release](https://github.com/fastapi/fastapi/releases/tag/0.168.5) |
 | `microsoft/vscode` | `1.151.1` | 2026-12-19 | [View release](https://github.com/microsoft/vscode/releases/tag/1.151.1) |
 | `odoo/owl` | `v2.8.2` | 2026-01-30 | [View release](https://github.com/odoo/owl/releases/tag/v2.8.2) |
 | `react/react` | `v19.3.1` | 2026-10-14 | [View release](https://github.com/react/react/releases/tag/v19.3.1) |
