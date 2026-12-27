@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an optional Cloudflare Workers AI backup for Burmese summaries: when Groq returns HTTP 429, unfinished stories fall back to Workers AI instead of being skipped, with a **Test Workers AI** workflow option to validate the backup path without sending to Telegram.
 - Fixed the daily workflow so the live send step receives `TECHPULSE_DIGEST_READ_TOKEN`; the Dot-authored digest is now reachable in scheduled delivery, not only in preview checks. Added a workflow-contract test for required send-step secrets.
 - Hardened source collection with streaming response-size caps, early title limits, and an overall collection deadline that preserves partial-source results.
 - Fixed the upstream release tracker to accept only each project's stable release tags (rejecting alpha/beta/rc and monorepo package releases), migrated `facebook/react` to `react/react`, and added fixture tests.
