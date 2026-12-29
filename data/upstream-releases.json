@@ -6,10 +6,10 @@
     "url": "https://github.com/expo/expo/releases/tag/expo%4059.0.7"
   },
   "fastapi/fastapi": {
-    "tag": "0.169.1",
-    "title": "0.169.1",
-    "published_at": "2026-12-27T20:43:16Z",
-    "url": "https://github.com/fastapi/fastapi/releases/tag/0.169.1"
+    "tag": "0.170.1",
+    "title": "0.170.1",
+    "published_at": "2026-12-28T18:22:16Z",
+    "url": "https://github.com/fastapi/fastapi/releases/tag/0.170.1"
   },
   "microsoft/vscode": {
     "tag": "1.151.1",
