@@ -1,5 +1,5 @@
 -r requirements.txt
-mypy>=1.14,<3
+mypy>=2.5.0,<3
 pip-audit>=2.8,<3
 pytest>=9.2.0,<10
 pytest-cov>=6,<8
